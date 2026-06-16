@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lunabase — Property Compliance Intake</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --lb-navy: #1A1E2E;
+    --lb-navy-light: #252A40;
+    --lb-navy-mid: #2E3450;
+    --lb-gold: #C9A84C;
+    --lb-gold-light: #E8C96A;
+    --lb-gold-muted: #9A7A34;
+    --lb-text: #F0EDE6;
+    --lb-text-muted: #A8A49C;
+    --lb-text-dim: #6B6760;
+    --lb-border: rgba(201,168,76,0.18);
+    --lb-border-strong: rgba(201,168,76,0.35);
+  }
+  html, body { min-height: 100vh; background: var(--lb-navy); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: var(--lb-text); }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 32px 16px 60px; }
+
+  .lb-card { width: 100%; max-width: 640px; background: #1E2438; border: 1px solid var(--lb-border); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,0.5); }
+
+  .lb-header { background: var(--lb-navy-light); border-bottom: 1px solid var(--lb-border); padding: 20px 28px; display: flex; align-items: center; gap: 14px; }
+  .lb-logo { width: 40px; height: 40px; background: var(--lb-gold); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: var(--lb-navy); letter-spacing: -0.5px; flex-shrink: 0; }
+  .lb-header-title { font-size: 15px; font-weight: 600; color: var(--lb-text); }
+  .lb-header-sub { font-size: 12px; color: var(--lb-text-muted); margin-top: 2px; }
+
+  .lb-progress-bar { height: 3px; background: var(--lb-navy-mid); }
+  .lb-progress-fill { height: 100%; background: var(--lb-gold); transition: width 0.4s ease; }
+
+  .lb-body { padding: 28px; }
+  .lb-step-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--lb-gold-muted); margin-bottom: 6px; font-weight: 600; }
+  .lb-question { font-size: 19px; font-weight: 600; color: var(--lb-text); margin-bottom: 6px; line-height: 1.4; }
+  .lb-hint { font-size: 13px; color: var(--lb-text-muted); margin-bottom: 22px; line-height: 1.55; }
+
+  .lb-options { display: flex; flex-direction: column; gap: 10px; }
+  .lb-option { background: var(--lb-navy-light); border: 1px solid var(--lb-border); border-radius: 8px; padding: 13px 16px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: border-color 0.15s, background 0.15s; font-size: 14px; color: var(--lb-text); text-align: left; width: 100%; }
+  .lb-option:hover { border-color: var(--lb-gold-muted); background: var(--lb-navy-mid); }
+  .lb-option.selected { border-color: var(--lb-gold); background: rgba(201,168,76,0.1); color: var(--lb-gold-light); }
+  .lb-option-radio { width: 16px; height: 16px; border: 1.5px solid var(--lb-border-strong); border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s; }
+  .lb-option.selected .lb-option-radio { border-color: var(--lb-gold); background: var(--lb-gold); }
+  .lb-option.selected .lb-option-radio::after { content: ''; width: 6px; height: 6px; background: var(--lb-navy); border-radius: 50%; display: block; }
+  .lb-option-sub { font-size: 12px; color: var(--lb-text-muted); margin-top: 2px; }
+  .lb-option.selected .lb-option-sub { color: rgba(232,201,106,0.7); }
+
+  .lb-input { width: 100%; background: var(--lb-navy-light); border: 1px solid var(--lb-border); border-radius: 8px; padding: 13px 16px; font-size: 14px; color: var(--lb-text); outline: none; transition: border-color 0.15s; font-family: inherit; }
+  .lb-input:focus { border-color: var(--lb-gold-muted); }
+  .lb-input::placeholder { color: var(--lb-text-dim); }
+  .lb-select { width: 100%; background: var(--lb-navy-light); border: 1px solid var(--lb-border); border-radius: 8px; padding: 13px 16px; font-size: 14px; color: var(--lb-text); outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; font-family: inherit; transition: border-color 0.15s; }
+  .lb-select:focus { border-color: var(--lb-gold-muted); }
+  .lb-select option { background: #252A40; color: var(--lb-text); }
+  .lb-input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lb-input-label { font-size: 12px; color: var(--lb-text-muted); margin-bottom: 6px; }
+  .select-wrap { position: relative; }
+  .select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--lb-text-muted); pointer-events: none; font-size: 12px; }
+  .field-group { display: flex; flex-direction: column; gap: 12px; }
+
+  .lb-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--lb-border); }
+  .lb-btn { padding: 11px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none; font-family: inherit; line-height: 1; }
+  .lb-btn-ghost { background: transparent; border: 1px solid var(--lb-border); color: var(--lb-text-muted); }
+  .lb-btn-ghost:hover { border-color: var(--lb-gold-muted); color: var(--lb-text); }
+  .lb-btn-primary { background: var(--lb-gold); color: var(--lb-navy); font-weight: 700; }
+  .lb-btn-primary:hover { background: var(--lb-gold-light); }
+  .lb-btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .lb-btn-outline { background: transparent; border: 1px solid var(--lb-border); color: var(--lb-text-muted); }
+  .lb-btn-outline:hover { border-color: var(--lb-gold-muted); color: var(--lb-text); }
+
+  .lb-footer { background: var(--lb-navy-light); border-top: 1px solid var(--lb-border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .lb-footer-brand { font-size: 13px; font-weight: 800; color: var(--lb-gold); letter-spacing: 0.8px; }
+  .lb-footer-contact { font-size: 11px; color: var(--lb-text-dim); }
+  .lb-footer-contact a { color: var(--lb-text-muted); text-decoration: none; }
+  .lb-footer-contact a:hover { color: var(--lb-gold-muted); }
+
+  /* Report */
+  .lb-report-header { background: var(--lb-navy-light); padding: 24px 28px; border-bottom: 1px solid var(--lb-border); }
+  .lb-report-title { font-size: 22px; font-weight: 700; color: var(--lb-gold); margin-bottom: 3px; }
+  .lb-report-meta { font-size: 12px; color: var(--lb-text-muted); }
+  .lb-report-address { font-size: 15px; color: var(--lb-text); font-weight: 600; margin-top: 10px; }
+  .lb-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .lb-tag { background: rgba(201,168,76,0.12); color: var(--lb-gold-muted); font-size: 11px; padding: 3px 9px; border-radius: 4px; font-weight: 600; letter-spacing: 0.3px; }
+
+  .lb-report-body { padding: 24px 28px; }
+  .lb-summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .lb-summary-card { background: var(--lb-navy-light); border-radius: 8px; padding: 14px; text-align: center; border: 1px solid var(--lb-border); }
+  .lb-summary-num { font-size: 30px; font-weight: 700; }
+  .lb-summary-lbl { font-size: 11px; color: var(--lb-text-muted); margin-top: 2px; }
+  .num-req { color: #F09595; }
+  .num-cond { color: #FAC775; }
+  .num-ok { color: #5DCAA5; }
+
+  .lb-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--lb-gold-muted); font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--lb-border); }
+  .lb-section { margin-bottom: 24px; }
+
+  .lb-ci { background: var(--lb-navy-light); border-radius: 8px; padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 12px; border-left: 3px solid transparent; }
+  .lb-ci.required { border-left-color: #E24B4A; }
+  .lb-ci.conditional { border-left-color: #EF9F27; }
+  .lb-ci.not-required { border-left-color: #1D9E75; }
+  .lb-ci.na { border-left-color: #4A5568; }
+  .lb-ci-badge { flex-shrink: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; margin-top: 2px; white-space: nowrap; }
+  .badge-required { background: rgba(226,75,74,0.2); color: #F09595; }
+  .badge-conditional { background: rgba(239,159,39,0.2); color: #FAC775; }
+  .badge-not-required { background: rgba(29,158,117,0.15); color: #5DCAA5; }
+  .badge-na { background: rgba(74,85,104,0.3); color: #888780; }
+  .lb-ci-title { font-size: 14px; font-weight: 600; color: var(--lb-text); margin-bottom: 5px; }
+  .lb-ci-detail { font-size: 13px; color: var(--lb-text-muted); line-height: 1.55; }
+  .lb-ci-action { font-size: 12px; color: var(--lb-gold-muted); margin-top: 6px; font-style: italic; }
+
+  .lb-warning { background: rgba(226,75,74,0.1); border: 1px solid rgba(226,75,74,0.3); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; font-size: 13px; color: #F09595; line-height: 1.5; }
+
+  .lb-disclaimer { background: rgba(201,168,76,0.06); border: 1px solid var(--lb-border); border-radius: 8px; padding: 14px 16px; font-size: 12px; color: var(--lb-text-dim); line-height: 1.65; margin-bottom: 20px; }
+
+  .lb-export-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .generating { text-align: center; padding: 56px 28px; }
+  .lb-spinner { width: 36px; height: 36px; border: 3px solid var(--lb-border); border-top-color: var(--lb-gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .generating p { color: var(--lb-text-muted); font-size: 14px; }
+
+  .step-animate { animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media (max-width: 500px) {
+    .lb-body { padding: 20px; }
+    .lb-report-body { padding: 20px; }
+    .lb-input-group { grid-template-columns: 1fr; }
+    .lb-summary-grid { grid-template-columns: 1fr; }
+    .lb-export-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="lb-card">
+  <div class="lb-header">
+    <div class="lb-logo">LB</div>
+    <div>
+      <div class="lb-header-title">Property Compliance Intake</div>
+      <div class="lb-header-sub">Miami-Dade · Short-Term &amp; Medium-Term Rentals</div>
+    </div>
+  </div>
+  <div class="lb-progress-bar"><div class="lb-progress-fill" id="progress" style="width:0%"></div></div>
+  <div id="main-content"></div>
+  <div class="lb-footer">
+    <div class="lb-footer-brand">LUNABASE</div>
+    <div class="lb-footer-contact">
+      <a href="mailto:hello@lunabase.io">hello@lunabase.io</a> &nbsp;·&nbsp;
+      <a href="tel:+17863054770">+1-786-305-4770</a> &nbsp;·&nbsp;
+      <a href="https://lunabase.io" target="_blank">lunabase.io</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const answers = {};
+let currentStep = 0;
+let reportItems = [];
+let reportWarnings = [];
+
+const steps = [
+  {
+    id: 'address', label: 'Step 1 of 10',
+    question: 'What is the property address?',
+    hint: 'Enter the full street address of the rental property in Miami-Dade County.',
+    type: 'address'
+  },
+  {
+    id: 'rental_type', label: 'Step 2 of 10',
+    question: 'What type of rental is this property?',
+    hint: 'Short-term rentals (STR) are stays under 30 days. Medium-term rentals (MTR) are typically 30–179 days.',
+    type: 'options',
+    options: [
+      { value: 'str', label: 'Short-Term Rental (STR)', sub: 'Stays under 30 days · Airbnb, VRBO, etc.' },
+      { value: 'mtr', label: 'Medium-Term Rental (MTR)', sub: 'Stays 30–179 days · Furnished Finder, direct, etc.' }
+    ]
+  },
+  {
+    id: 'owner', label: 'Step 3 of 10',
+    question: 'Who is the legal owner of the property?',
+    hint: 'This must match the deed and will appear on all license applications.',
+    type: 'owner'
+  },
+  {
+    id: 'zoning', label: 'Step 4 of 10',
+    question: 'What is the Miami 21 zoning designation of this property?',
+    hint: 'STRs are only permitted in T4-O, T5, T6, CI, and certain other transect zones. Check the Miami 21 zoning map at gis.miami.gov.',
+    type: 'options',
+    options: [
+      { value: 'T1_T2_T3', label: 'T1, T2, or T3 — Sub-Urban / Urban Residential', sub: 'STRs generally prohibited in these zones' },
+      { value: 'T4_O', label: 'T4-O — Urban General (Open)', sub: 'STRs permitted with conditions' },
+      { value: 'T5_T6', label: 'T5 or T6 — Urban Center / Core', sub: 'STRs generally permitted' },
+      { value: 'CI_other', label: 'CI or other mixed / commercial transect', sub: 'STRs may be permitted — verify with zoning office' },
+      { value: 'unincorporated', label: 'Unincorporated Miami-Dade (not City of Miami)', sub: 'Subject to MDC §33-28 rules, not Miami 21' },
+      { value: 'unknown', label: 'I don\'t know / Not yet confirmed', sub: 'Lunabase will need to verify before proceeding' }
+    ]
+  },
+  {
+    id: 'building_permission', label: 'Step 5 of 10',
+    question: 'Does the building or HOA explicitly permit short-term or medium-term rentals?',
+    hint: 'Condos and HOAs often have CC&Rs or bylaws restricting rentals regardless of city zoning. Review the condo docs or HOA rules.',
+    type: 'options',
+    options: [
+      { value: 'yes_explicit', label: 'Yes — explicitly permitted in condo docs / HOA bylaws' },
+      { value: 'yes_silent', label: 'No restriction found — docs are silent on rentals' },
+      { value: 'no', label: 'No — rental restrictions exist in the building docs' },
+      { value: 'sfh', label: 'Not applicable — single-family home, no HOA' },
+      { value: 'unknown', label: 'Not yet reviewed / Unknown' }
+    ]
+  },
+  {
+    id: 'booking_channel', label: 'Step 6 of 10',
+    question: 'What booking channel(s) will this property use?',
+    hint: 'Select the primary platform. This affects tax remittance responsibilities.',
+    type: 'options',
+    options: [
+      { value: 'airbnb', label: 'Airbnb', sub: 'Airbnb collects & remits FL sales tax + MDC tourist tax' },
+      { value: 'vrbo', label: 'VRBO / Vrbo', sub: 'Vrbo collects & remits in most FL counties' },
+      { value: 'direct', label: 'Direct booking only', sub: 'Owner/PM responsible for all tax collection & remittance' },
+      { value: 'mixed', label: 'Mixed — OTA + direct bookings', sub: 'Partial remittance by OTA; owner/PM handles direct bookings' },
+      { value: 'furnished_finder', label: 'Furnished Finder / other MTR platform', sub: 'Typically no tax remittance — owner/PM responsible' }
+    ]
+  },
+  {
+    id: 'lease_duration', label: 'Step 7 of 10',
+    question: 'What is the minimum lease duration for this property?',
+    hint: 'This determines FL DOR registration requirements and tourist tax applicability.',
+    type: 'options',
+    options: [
+      { value: 'under_6_months', label: 'Under 6 months (transient rental)', sub: 'FL DOR DBPR license required; tourist tax applies' },
+      { value: '6_months_plus', label: '6 months or more', sub: 'Exempt from FL transient rental tax; DBPR not required' },
+      { value: 'varies', label: 'Varies — both short and longer stays', sub: 'Treat as transient rental for compliance purposes' }
+    ]
+  },
+  {
+    id: 'jurisdiction', label: 'Step 8 of 10',
+    question: 'Is this property within City of Miami limits, or in unincorporated Miami-Dade County?',
+    hint: 'The City of Miami and unincorporated Miami-Dade County have separate BTR and CU requirements. Check the municipal boundary map if unsure.',
+    type: 'options',
+    options: [
+      { value: 'city_of_miami', label: 'City of Miami', sub: 'Requires City of Miami BTR + Conditional Use (CU) if applicable' },
+      { value: 'unincorporated_mdc', label: 'Unincorporated Miami-Dade County', sub: 'Requires MDC BTR + MDC §33-28 CU process' },
+      { value: 'other_municipality', label: 'Other municipality (Miami Beach, Coral Gables, Hialeah, etc.)', sub: 'Different rules apply — Lunabase will advise separately' },
+      { value: 'unknown', label: 'Not sure / Need to verify', sub: '' }
+    ]
+  },
+  {
+    id: 'fl_dor', label: 'Step 9 of 10',
+    question: 'Does the owner have an active Florida DOR registration?',
+    hint: 'This is the FL Sales & Use Tax / Transient Rental Tax certificate (DR-15 filer). Separate from DBPR.',
+    type: 'options',
+    options: [
+      { value: 'yes_active', label: 'Yes — active FL DOR registration exists', sub: 'You can provide the certificate number on the next screen' },
+      { value: 'yes_inactive', label: 'Previously registered — may be inactive or lapsed' },
+      { value: 'no', label: 'No — not yet registered with FL DOR' },
+      { value: 'unsure', label: 'Not sure' }
+    ]
+  },
+  {
+    id: 'management_agreement', label: 'Step 10 of 10',
+    question: 'Has a management agreement been executed with Lunabase Management LLC?',
+    hint: 'A signed management agreement is required before Lunabase can apply for licenses on behalf of the owner.',
+    type: 'options',
+    options: [
+      { value: 'signed', label: 'Yes — agreement is fully executed' },
+      { value: 'draft', label: 'In progress — draft sent, pending signatures' },
+      { value: 'no', label: 'No — not yet started' }
+    ]
+  }
+];
+
+function pct() {
+  return Math.round((currentStep / steps.length) * 100);
+}
+
+function render() {
+  document.getElementById('progress').style.width = pct() + '%';
+  if (currentStep < steps.length) {
+    renderStep(steps[currentStep]);
+  } else {
+    renderGenerating();
+  }
+}
+
+function renderStep(step) {
+  let inner = '';
+
+  if (step.type === 'options') {
+    inner = step.options.map(opt => {
+      const sel = answers[step.id] === opt.value;
+      return `<button class="lb-option${sel ? ' selected' : ''}" onclick="selectOption('${step.id}','${opt.value.replace(/'/g,"\\'")}')">
+        <span class="lb-option-radio"></span>
+        <span>
+          <span style="display:block;font-weight:500">${opt.label}</span>
+          ${opt.sub ? `<span class="lb-option-sub">${opt.sub}</span>` : ''}
+        </span>
+      </button>`;
+    }).join('');
+    inner = `<div class="lb-options">${inner}</div>`;
+
+    if (step.id === 'fl_dor' && answers.fl_dor === 'yes_active') {
+      inner += `<div style="margin-top:16px">
+        <div class="lb-input-label">FL DOR Certificate Number (optional)</div>
+        <input class="lb-input" id="fl_dor_cert" placeholder="e.g. 23-8019592789-7" value="${answers.fl_dor_cert||''}" oninput="answers.fl_dor_cert=this.value">
+      </div>`;
+    }
+  } else if (step.type === 'address') {
+    inner = `<div class="field-group">
+      <div>
+        <div class="lb-input-label">Street address *</div>
+        <input class="lb-input" id="addr_street" placeholder="e.g. 1234 NW 5th Ave" value="${answers.addr_street||''}">
+      </div>
+      <div class="lb-input-group">
+        <div>
+          <div class="lb-input-label">City</div>
+          <input class="lb-input" id="addr_city" placeholder="Miami" value="${answers.addr_city||'Miami'}">
+        </div>
+        <div>
+          <div class="lb-input-label">ZIP code</div>
+          <input class="lb-input" id="addr_zip" placeholder="33101" value="${answers.addr_zip||''}">
+        </div>
+      </div>
+      <div>
+        <div class="lb-input-label">Unit / Apt (if applicable)</div>
+        <input class="lb-input" id="addr_unit" placeholder="Unit 4B" value="${answers.addr_unit||''}">
+      </div>
+    </div>`;
+  } else if (step.type === 'owner') {
+    inner = `<div class="field-group">
+      <div>
+        <div class="lb-input-label">Legal owner name (individual or entity) *</div>
+        <input class="lb-input" id="owner_name" placeholder="e.g. John D. Smith or Palm Holdings LLC" value="${answers.owner_name||''}">
+      </div>
+      <div class="lb-input-group">
+        <div>
+          <div class="lb-input-label">Ownership type</div>
+          <div class="select-wrap">
+            <select class="lb-select" id="owner_type">
+              <option value="">— Select —</option>
+              <option value="individual" ${answers.owner_type==='individual'?'selected':''}>Individual</option>
+              <option value="llc" ${answers.owner_type==='llc'?'selected':''}>LLC</option>
+              <option value="trust" ${answers.owner_type==='trust'?'selected':''}>Trust</option>
+              <option value="corp" ${answers.owner_type==='corp'?'selected':''}>Corporation</option>
+              <option value="partnership" ${answers.owner_type==='partnership'?'selected':''}>Partnership</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="lb-input-label">Owner phone</div>
+          <input class="lb-input" id="owner_phone" placeholder="+1 (305) 000-0000" value="${answers.owner_phone||''}">
+        </div>
+      </div>
+      <div>
+        <div class="lb-input-label">Owner email</div>
+        <input class="lb-input" id="owner_email" placeholder="owner@email.com" value="${answers.owner_email||''}">
+      </div>
+      <div>
+        <div class="lb-input-label">State of formation (if LLC/Corp)</div>
+        <input class="lb-input" id="owner_state" placeholder="e.g. Florida" value="${answers.owner_state||''}">
+      </div>
+    </div>`;
+  }
+
+  const html = `<div class="lb-body step-animate">
+    <div class="lb-step-label">${step.label}</div>
+    <div class="lb-question">${step.question}</div>
+    <div class="lb-hint">${step.hint}</div>
+    ${inner}
+    <div class="lb-nav">
+      <button class="lb-btn lb-btn-ghost" onclick="goBack()" style="${currentStep === 0 ? 'visibility:hidden' : ''}">← Back</button>
+      <button class="lb-btn lb-btn-primary" onclick="goNext()">
+        ${currentStep === steps.length - 1 ? 'Generate Report →' : 'Continue →'}
+      </button>
+    </div>
+  </div>`;
+
+  document.getElementById('main-content').innerHTML = html;
+}
+
+function selectOption(stepId, value) {
+  answers[stepId] = value;
+  render();
+}
+
+function collectInputs() {
+  const step = steps[currentStep];
+  if (step.type === 'address') {
+    answers.addr_street = document.getElementById('addr_street')?.value?.trim() || '';
+    answers.addr_city   = document.getElementById('addr_city')?.value?.trim() || 'Miami';
+    answers.addr_zip    = document.getElementById('addr_zip')?.value?.trim() || '';
+    answers.addr_unit   = document.getElementById('addr_unit')?.value?.trim() || '';
+    return !!answers.addr_street;
+  }
+  if (step.type === 'owner') {
+    answers.owner_name  = document.getElementById('owner_name')?.value?.trim() || '';
+    answers.owner_type  = document.getElementById('owner_type')?.value || '';
+    answers.owner_phone = document.getElementById('owner_phone')?.value?.trim() || '';
+    answers.owner_email = document.getElementById('owner_email')?.value?.trim() || '';
+    answers.owner_state = document.getElementById('owner_state')?.value?.trim() || '';
+    return !!answers.owner_name;
+  }
+  if (step.type === 'options') {
+    if (step.id === 'fl_dor' && answers.fl_dor === 'yes_active') {
+      answers.fl_dor_cert = document.getElementById('fl_dor_cert')?.value?.trim() || '';
+    }
+    return !!answers[step.id];
+  }
+  return true;
+}
+
+function goNext() {
+  if (!collectInputs()) {
+    const step = steps[currentStep];
+    if (step.type === 'address') alert('Please enter the street address.');
+    else if (step.type === 'owner') alert('Please enter the legal owner name.');
+    else alert('Please select an option to continue.');
+    return;
+  }
+  currentStep++;
+  render();
+}
+
+function goBack() {
+  if (currentStep > 0) { currentStep--; render(); }
+}
+
+function renderGenerating() {
+  document.getElementById('progress').style.width = '100%';
+  document.getElementById('main-content').innerHTML = `<div class="generating">
+    <div class="lb-spinner"></div>
+    <p>Analyzing compliance requirements…</p>
+  </div>`;
+  setTimeout(buildReport, 1000);
+}
+
+function buildReport() {
+  const a = answers;
+  const isTransient = a.lease_duration !== '6_months_plus';
+  const isSTR = a.rental_type === 'str';
+  const isMTR = a.rental_type === 'mtr';
+  const inCity   = a.jurisdiction === 'city_of_miami';
+  const inMDC    = a.jurisdiction === 'unincorporated_mdc';
+  const badZone  = a.zoning === 'T1_T2_T3';
+  const goodZone = ['T4_O','T5_T6','CI_other'].includes(a.zoning);
+  const buildingOk = ['yes_explicit','yes_silent','sfh'].includes(a.building_permission);
+  const buildingNo = a.building_permission === 'no';
+  const airbnbVrbo  = ['airbnb','vrbo'].includes(a.booking_channel);
+  const directOrMix = ['direct','mixed','furnished_finder'].includes(a.booking_channel);
+  const hasDOR      = a.fl_dor === 'yes_active';
+  const hasAgreement = a.management_agreement === 'signed';
+
+  const items = [
+    {
+      id: 'DBPR',
+      title: 'Florida DBPR — Vacation Rental License',
+      badge: isTransient ? 'required' : 'not-required',
+      detail: isTransient
+        ? 'Required for all transient (under 6-month) rentals in Florida. The owner must obtain a FL DBPR Vacation Rental license before the property can be listed or occupied by paying guests.'
+        : 'Not required — a minimum lease of 6+ months exempts this property from FL DBPR transient rental licensing requirements.',
+      action: isTransient ? 'Apply at myfloridalicense.com · Form DBPR HR 5007-23 · Fee: ~$300–$675 depending on unit count' : null
+    },
+    {
+      id: 'CITY_CU',
+      title: 'City of Miami — Conditional Use (CU) Permit',
+      badge: !inCity ? 'na' : (isMTR ? 'not-required' : (badZone ? 'required' : (goodZone ? 'required' : 'conditional'))),
+      detail: inCity
+        ? (isMTR
+            ? 'MTRs (30+ day stays) in the City of Miami typically do not require a Conditional Use permit. Standard BTR and zoning compliance still apply.'
+            : badZone
+              ? '⚠️ Property is zoned ' + a.zoning + ' — STRs are generally prohibited in this transect under Miami 21. A CU will likely be denied. Confirm with Miami Planning before proceeding.'
+              : 'City of Miami STRs in eligible transect zones (T4-O, T5, T6) require a Conditional Use approval from the Planning & Zoning Board prior to receiving a BTR. This is a public hearing process.'
+          )
+        : 'Not applicable — property is not within City of Miami limits.',
+      action: inCity && isSTR && !badZone ? 'File CU application with City of Miami Planning Dept · miamigov.com · Planning Board public hearing required' : null
+    },
+    {
+      id: 'CITY_BTR',
+      title: 'City of Miami — Business Tax Receipt (BTR)',
+      badge: inCity ? 'required' : 'na',
+      detail: inCity
+        ? 'All rental properties within the City of Miami require an annual Business Tax Receipt (BTR). Must be obtained after CU approval (if required) and renewed each year.'
+        : 'Not applicable — property is not within City of Miami limits.',
+      action: inCity ? 'Apply at miamigov.com/finance · Annual renewal required · Fee: ~$75–$200' : null
+    },
+    {
+      id: 'MDC_BTR',
+      title: 'Miami-Dade County — Business Tax Receipt (BTR)',
+      badge: inMDC ? 'required' : 'conditional',
+      detail: inMDC
+        ? 'Unincorporated MDC rental properties require a Miami-Dade County BTR from the Tax Collector. Annual renewal required.'
+        : 'Properties inside a municipality may also require a County-level BTR in addition to the municipal BTR. Confirm with the MDC Tax Collector.',
+      action: 'Apply at miamidadetax.com · Annual renewal required'
+    },
+    {
+      id: 'MDC_CU',
+      title: 'Miami-Dade County §33-28 — Conditional Use (CU)',
+      badge: !inMDC ? 'na' : (isSTR ? 'required' : 'conditional'),
+      detail: inMDC
+        ? (isSTR
+            ? 'Unincorporated MDC STRs in residential zoning districts are governed by Miami-Dade County Code §33-28 and require a Conditional Use approval before operating. A public hearing before the MDC Zoning Board is required.'
+            : 'MTRs (30+ day stays) in unincorporated MDC may be exempt from §33-28 CU requirements. Confirm with MDC Zoning that minimum stay terms are documented in the lease.'
+          )
+        : 'Not applicable — Miami-Dade County §33-28 applies only to unincorporated MDC areas.',
+      action: inMDC && isSTR ? 'File CU application with MDC Zoning Dept · miamidade.gov/planning · Zoning Board hearing required' : null
+    },
+    {
+      id: 'FL_DOR',
+      title: 'Florida DOR — Sales & Transient Rental Tax Registration',
+      badge: isTransient ? (hasDOR ? 'conditional' : 'required') : 'not-required',
+      detail: isTransient
+        ? (hasDOR
+            ? `Active FL DOR registration confirmed${a.fl_dor_cert ? ' (Certificate: ' + a.fl_dor_cert + ')' : ''}. Verify that the registration covers this specific property address. Airbnb/Vrbo remit FL sales tax on OTA bookings; direct bookings require owner/PM remittance via DR-15.`
+            : 'Florida requires Sales Tax (6%) + County Discretionary Surtax registration for all transient rental income. OTAs like Airbnb remit on platform bookings, but an active registration is still required if any direct bookings occur.'
+          )
+        : 'Not required — leases of 6 months or more are exempt from FL transient rental tax. Note: FL documentary stamp tax may still apply to the lease itself.',
+      action: isTransient && !hasDOR ? 'Register at floridarevenue.com · DR-1 application · Obtain Certificate before first booking' : null
+    },
+    {
+      id: 'MDC_TOURIST',
+      title: 'Miami-Dade County — Tourist Development Tax (13%)',
+      badge: isTransient ? (airbnbVrbo ? 'conditional' : 'required') : 'not-required',
+      detail: isTransient
+        ? (airbnbVrbo
+            ? 'Airbnb and Vrbo collect and remit MDC Tourist Development Tax (currently 13%) directly to Miami-Dade on all platform bookings. If any direct bookings occur outside the OTA, the owner/PM must register separately and remit for those stays.'
+            : 'Owner/PM must register with Miami-Dade County Tax Collector and remit 13% Tourist Development Tax on all transient rental income. Monthly filing and remittance required.'
+          )
+        : 'Not applicable — Tourist Development Tax applies only to transient stays under 6 months.',
+      action: directOrMix && isTransient ? 'Register at miamidadetax.com · Monthly remittance of 13% tourist tax on all non-OTA bookings' : null
+    }
+  ];
+
+  const warnings = [];
+  if (badZone && isSTR) warnings.push('⚠️ Zoning conflict: STRs are generally prohibited in the identified Miami 21 transect zone. Do not proceed with licensing without a confirmed zoning opinion from Miami Planning.');
+  if (buildingNo) warnings.push('⚠️ Building or HOA restriction detected: Rentals may be contractually prohibited regardless of municipal zoning. Review CC&Rs and obtain board approval before proceeding.');
+  if (!hasAgreement) warnings.push('⚠️ No executed management agreement on file. Lunabase cannot apply for licenses or act as authorized agent until the agreement is signed by both parties.');
+  if (a.fl_dor === 'yes_inactive') warnings.push('⚠️ FL DOR registration may be inactive or lapsed. Reactivation and back-period filings may be required. Contact Lunabase before proceeding.');
+
+  reportItems = items;
+  reportWarnings = warnings;
+  renderReport(items, warnings);
+}
+
+function renderReport(items, warnings) {
+  const a = answers;
+  const fullAddress = [a.addr_street, a.addr_unit, a.addr_city, 'FL', a.addr_zip].filter(Boolean).join(', ');
+  const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+  const reqCount  = items.filter(i => i.badge === 'required').length;
+  const condCount = items.filter(i => i.badge === 'conditional').length;
+  const okCount   = items.filter(i => ['not-required','na'].includes(i.badge)).length;
+
+  const badgeLabel = { required: 'Required', conditional: 'Conditional', 'not-required': 'Not Required', na: 'N/A' };
+  const badgeClass = { required: 'badge-required', conditional: 'badge-conditional', 'not-required': 'badge-not-required', na: 'badge-na' };
+
+  const itemsHtml = items.map(item => `
+    <div class="lb-ci ${item.badge}">
+      <span class="lb-ci-badge ${badgeClass[item.badge]}">${badgeLabel[item.badge]}</span>
+      <div>
+        <div class="lb-ci-title">${item.title}</div>
+        <div class="lb-ci-detail">${item.detail}</div>
+        ${item.action ? `<div class="lb-ci-action">→ ${item.action}</div>` : ''}
+      </div>
+    </div>`).join('');
+
+  const warnHtml = warnings.map(w => `<div class="lb-warning">${w}</div>`).join('');
+
+  const mgmtBadge = a.management_agreement === 'signed' ? 'not-required' : a.management_agreement === 'draft' ? 'conditional' : 'required';
+  const mgmtLabel = a.management_agreement === 'signed' ? 'Executed' : a.management_agreement === 'draft' ? 'Pending' : 'Not Started';
+  const mgmtDetail = a.management_agreement === 'signed'
+    ? 'Management agreement is fully executed. Lunabase is authorized to act as agent and may proceed with license applications on behalf of the owner.'
+    : a.management_agreement === 'draft'
+      ? 'Draft agreement is in progress. Both parties must sign before Lunabase can act as authorized agent for any licensing or compliance filings.'
+      : 'No management agreement in place. This must be executed before Lunabase can apply for any licenses, permits, or registrations on behalf of the owner.';
+
+  const jurisLabel = { city_of_miami: 'City of Miami', unincorporated_mdc: 'Unincorp. MDC', other_municipality: 'Other Municipality', unknown: 'Jurisdiction TBD' };
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="step-animate">
+      <div class="lb-report-header">
+        <div class="lb-report-title">Compliance Report</div>
+        <div class="lb-report-meta">Generated ${today} · Lunabase Management LLC</div>
+        <div class="lb-report-address">${fullAddress || 'Address not provided'}</div>
+        <div class="lb-tags">
+          <span class="lb-tag">${a.rental_type === 'str' ? 'Short-Term Rental' : 'Medium-Term Rental'}</span>
+          <span class="lb-tag">${jurisLabel[a.jurisdiction] || 'Jurisdiction TBD'}</span>
+          ${a.zoning && a.zoning !== 'unknown' ? `<span class="lb-tag">Zoning: ${a.zoning.replace(/_/g,' ')}</span>` : ''}
+          ${a.owner_name ? `<span class="lb-tag">${a.owner_name}</span>` : ''}
+        </div>
+      </div>
+      <div class="lb-report-body">
+        <div class="lb-summary-grid">
+          <div class="lb-summary-card"><div class="lb-summary-num num-req">${reqCount}</div><div class="lb-summary-lbl">Required</div></div>
+          <div class="lb-summary-card"><div class="lb-summary-num num-cond">${condCount}</div><div class="lb-summary-lbl">Conditional</div></div>
+          <div class="lb-summary-card"><div class="lb-summary-num num-ok">${okCount}</div><div class="lb-summary-lbl">Not Required / N/A</div></div>
+        </div>
+        ${warnings.length ? `<div class="lb-section"><div class="lb-section-title">⚠ Critical Issues</div>${warnHtml}</div>` : ''}
+        <div class="lb-section">
+          <div class="lb-section-title">License &amp; Permit Requirements</div>
+          ${itemsHtml}
+        </div>
+        <div class="lb-section">
+          <div class="lb-section-title">Management Agreement Status</div>
+          <div class="lb-ci ${mgmtBadge}">
+            <span class="lb-ci-badge ${badgeClass[mgmtBadge]}">${mgmtLabel}</span>
+            <div>
+              <div class="lb-ci-title">Lunabase Management Agreement</div>
+              <div class="lb-ci-detail">${mgmtDetail}</div>
+            </div>
+          </div>
+        </div>
+        <div class="lb-disclaimer">
+          <strong>Disclaimer:</strong> This report is generated based on intake information provided by the user and reflects Lunabase Management LLC's understanding of applicable Miami-Dade compliance requirements as of the report date. It does not constitute legal advice. Zoning designations, ordinance interpretations, and fee schedules are subject to change without notice. All findings should be independently verified with the applicable government authority before filing. Lunabase Management LLC assumes no liability for reliance on this report without independent verification.
+        </div>
+        <div class="lb-export-row">
+          <button class="lb-btn lb-btn-primary" onclick="exportPDF()">⬇ Export PDF Report</button>
+          <button class="lb-btn lb-btn-outline" onclick="startOver()">Start New Intake</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function exportPDF() {
+  const a = answers;
+  const fullAddress = [a.addr_street, a.addr_unit, a.addr_city, 'FL', a.addr_zip].filter(Boolean).join(', ');
+  const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const items = reportItems;
+  const warnings = reportWarnings;
+
+  const bLabel = { required: 'REQUIRED', conditional: 'CONDITIONAL', 'not-required': 'NOT REQUIRED', na: 'N/A' };
+  const bColor = { required: '#E24B4A', conditional: '#EF9F27', 'not-required': '#1D9E75', na: '#4A5568' };
+
+  const itemsHtml = items.map(item => `
+    <div style="margin-bottom:12px;padding:13px 15px;background:#f7f7f5;border-radius:6px;border-left:4px solid ${bColor[item.badge]}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
+        <span style="background:${bColor[item.badge]}22;color:${bColor[item.badge]};font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;letter-spacing:0.8px;white-space:nowrap">${bLabel[item.badge]}</span>
+        <strong style="font-size:13px;color:#1A1E2E">${item.title}</strong>
+      </div>
+      <p style="font-size:12px;color:#555;margin:0 0 3px;line-height:1.55">${item.detail}</p>
+      ${item.action ? `<p style="font-size:11px;color:#888;margin:4px 0 0;font-style:italic">→ ${item.action}</p>` : ''}
+    </div>`).join('');
+
+  const warnHtml = warnings.map(w => `<div style="background:#fff3f3;border:1px solid #f5c0c0;border-radius:5px;padding:11px 13px;margin-bottom:8px;font-size:12px;color:#c0392b;line-height:1.5">${w}</div>`).join('');
+
+  const mgmtBadge = a.management_agreement === 'signed' ? 'not-required' : a.management_agreement === 'draft' ? 'conditional' : 'required';
+  const mgmtLabel = { 'not-required': 'EXECUTED', conditional: 'PENDING', required: 'NOT STARTED' }[mgmtBadge];
+  const mgmtDetail = a.management_agreement === 'signed'
+    ? 'Management agreement is fully executed. Lunabase is authorized to act as agent and may proceed with license applications.'
+    : a.management_agreement === 'draft'
+      ? 'Draft in progress. Both parties must sign before Lunabase can act as authorized agent.'
+      : 'No agreement in place. Must be executed before Lunabase can apply for any licenses or permits.';
+
+  const jurisLabel = { city_of_miami: 'City of Miami', unincorporated_mdc: 'Unincorporated Miami-Dade County', other_municipality: 'Other Municipality', unknown: 'Jurisdiction TBD' };
+
+  const reqCount  = items.filter(i => i.badge === 'required').length;
+  const condCount = items.filter(i => i.badge === 'conditional').length;
+  const okCount   = items.filter(i => ['not-required','na'].includes(i.badge)).length;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lunabase Compliance Report — ${fullAddress}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1A1E2E; font-size: 13px; background: #fff; }
+  .header { background: #1A1E2E; padding: 28px 36px; }
+  .logo { color: #C9A84C; font-size: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px; }
+  .title { color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 3px; }
+  .meta { color: #A8A49C; font-size: 12px; }
+  .address { color: #E8C96A; font-size: 14px; font-weight: 600; margin-top: 10px; }
+  .tags { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { background: rgba(201,168,76,0.2); color: #C9A84C; font-size: 10px; padding: 3px 8px; border-radius: 3px; font-weight: 600; }
+  .body { padding: 28px 36px; }
+  .summary { display: flex; gap: 12px; margin-bottom: 24px; }
+  .sum-card { flex: 1; background: #f4f3f0; border-radius: 6px; padding: 14px; text-align: center; }
+  .sum-num { font-size: 26px; font-weight: 700; }
+  .sum-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+  .num-req { color: #E24B4A; } .num-cond { color: #EF9F27; } .num-ok { color: #1D9E75; }
+  h2 { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: #9A7A34; border-bottom: 1px solid #e8e0cc; padding-bottom: 6px; margin: 22px 0 12px; font-weight: 700; }
+  .disclaimer { font-size: 11px; color: #888; line-height: 1.65; background: #fafaf8; border: 1px solid #e8e4d8; border-radius: 5px; padding: 13px 15px; margin-top: 20px; }
+  .footer { background: #1A1E2E; padding: 16px 36px; display: flex; justify-content: space-between; align-items: center; margin-top: 32px; }
+  .footer-brand { color: #C9A84C; font-size: 13px; font-weight: 800; letter-spacing: 0.8px; }
+  .footer-contact { color: #A8A49C; font-size: 11px; }
+  .footer-contact a { color: #C9A84C; text-decoration: none; }
+  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">LUNABASE</div>
+  <div class="title">Property Compliance Report</div>
+  <div class="meta">Generated ${today} &nbsp;·&nbsp; Miami-Dade County, Florida</div>
+  <div class="address">${fullAddress || 'Address not specified'}</div>
+  <div class="tags">
+    <span class="tag">${a.rental_type === 'str' ? 'Short-Term Rental' : 'Medium-Term Rental'}</span>
+    <span class="tag">${jurisLabel[a.jurisdiction] || 'Jurisdiction TBD'}</span>
+    ${a.zoning && a.zoning !== 'unknown' ? `<span class="tag">Zoning: ${a.zoning.replace(/_/g,' ')}</span>` : ''}
+    ${a.owner_name ? `<span class="tag">${a.owner_name}</span>` : ''}
+  </div>
+</div>
+<div class="body">
+  <div class="summary">
+    <div class="sum-card"><div class="sum-num num-req">${reqCount}</div><div class="sum-lbl">Required</div></div>
+    <div class="sum-card"><div class="sum-num num-cond">${condCount}</div><div class="sum-lbl">Conditional</div></div>
+    <div class="sum-card"><div class="sum-num num-ok">${okCount}</div><div class="sum-lbl">Not Required / N/A</div></div>
+  </div>
+  ${warnings.length ? `<h2>⚠ Critical Issues</h2>${warnHtml}` : ''}
+  <h2>License &amp; Permit Requirements</h2>
+  ${itemsHtml}
+  <h2>Management Agreement</h2>
+  <div style="padding:13px 15px;background:#f7f7f5;border-radius:6px;border-left:4px solid ${bColor[mgmtBadge]}">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
+      <span style="background:${bColor[mgmtBadge]}22;color:${bColor[mgmtBadge]};font-size:10px;font-weight:700;padding:3px 8px;border-radius:3px;letter-spacing:0.8px">${mgmtLabel}</span>
+      <strong style="font-size:13px;color:#1A1E2E">Lunabase Management Agreement</strong>
+    </div>
+    <p style="font-size:12px;color:#555;margin:0;line-height:1.5">${mgmtDetail}</p>
+  </div>
+  <div class="disclaimer">
+    <strong>Disclaimer:</strong> This report is generated based on intake information provided by the user and reflects Lunabase Management LLC's understanding of applicable Miami-Dade compliance requirements as of the report date. It does not constitute legal advice. Zoning designations, ordinance interpretations, and fee schedules are subject to change without notice. All findings should be independently verified with the applicable government authority before filing. Lunabase Management LLC assumes no liability for reliance on this report without independent verification.
+  </div>
+</div>
+<div class="footer">
+  <span class="footer-brand">LUNABASE</span>
+  <span class="footer-contact">
+    <a href="mailto:hello@lunabase.io">hello@lunabase.io</a> &nbsp;·&nbsp;
+    +1-786-305-4770 &nbsp;·&nbsp;
+    <a href="https://lunabase.io">lunabase.io</a>
+  </span>
+</div>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url  = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Lunabase_Compliance_' + (a.addr_street || 'Report').replace(/\s+/g,'_') + '_' + new Date().toISOString().slice(0,10) + '.html';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function startOver() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  currentStep = 0;
+  reportItems = [];
+  reportWarnings = [];
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
