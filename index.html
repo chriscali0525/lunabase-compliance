@@ -186,13 +186,13 @@ const steps = [
   {
     id: 'zoning', label: 'Step 4 of 10',
     question: 'What is the Miami 21 zoning designation of this property?',
-    hint: 'STRs are only permitted in T4-O, T5, T6, CI, and certain other transect zones. Check the Miami 21 zoning map at gis.miami.gov.',
+    hint: 'STRs are prohibited in T3 and T4-R. Permitted zones include T4-O, T5, T6, and CI-HD. Check the Miami 21 zoning map at gis.miamigov.com/Miami21.',
     type: 'options',
     options: [
-      { value: 'T1_T2_T3', label: 'T1, T2, or T3 — Sub-Urban / Urban Residential', sub: 'STRs generally prohibited in these zones' },
-      { value: 'T4_O', label: 'T4-O — Urban General (Open)', sub: 'STRs permitted with conditions' },
-      { value: 'T5_T6', label: 'T5 or T6 — Urban Center / Core', sub: 'STRs generally permitted' },
-      { value: 'CI_other', label: 'CI or other mixed / commercial transect', sub: 'STRs may be permitted — verify with zoning office' },
+      { value: 'T3_T4R', label: 'T3 or T4-R — Sub-Urban / Urban Residential (Restricted)', sub: 'STRs prohibited — single-family and duplexes in these zones not eligible' },
+      { value: 'T4_O', label: 'T4-O — Urban General (Open)', sub: 'STRs permitted with Certificate of Use' },
+      { value: 'T5_T6', label: 'T5 or T6 — Urban Center / Core', sub: 'STRs permitted with Certificate of Use' },
+      { value: 'CI_other', label: 'CI-HD or other mixed / commercial transect', sub: 'STRs may be permitted — verify with City of Miami Planning' },
       { value: 'unincorporated', label: 'Unincorporated Miami-Dade (not City of Miami)', sub: 'Subject to MDC §33-28 rules, not Miami 21' },
       { value: 'unknown', label: 'I don\'t know / Not yet confirmed', sub: 'Lunabase will need to verify before proceeding' }
     ]
@@ -226,11 +226,11 @@ const steps = [
   {
     id: 'lease_duration', label: 'Step 7 of 10',
     question: 'What is the minimum lease duration for this property?',
-    hint: 'This determines FL DOR registration requirements and tourist tax applicability.',
+    hint: 'This determines FL DOR tax registration requirements and tourist tax applicability. Note: DBPR licensing is determined by rental type (STR vs MTR), not lease duration.',
     type: 'options',
     options: [
-      { value: 'under_6_months', label: 'Under 6 months (transient rental)', sub: 'FL DOR DBPR license required; tourist tax applies' },
-      { value: '6_months_plus', label: '6 months or more', sub: 'Exempt from FL transient rental tax; DBPR not required' },
+      { value: 'under_6_months', label: 'Under 6 months (transient rental)', sub: 'FL DOR registration required; county & state tourist tax applies' },
+      { value: '6_months_plus', label: '6 months or more', sub: 'Exempt from FL transient rental tax; county tourist tax does not apply' },
       { value: 'varies', label: 'Varies — both short and longer stays', sub: 'Treat as transient rental for compliance purposes' }
     ]
   },
@@ -240,22 +240,22 @@ const steps = [
     hint: 'The City of Miami and unincorporated Miami-Dade County have separate BTR and CU requirements. Check the municipal boundary map if unsure.',
     type: 'options',
     options: [
-      { value: 'city_of_miami', label: 'City of Miami', sub: 'Requires City of Miami BTR + Conditional Use (CU) if applicable' },
-      { value: 'unincorporated_mdc', label: 'Unincorporated Miami-Dade County', sub: 'Requires MDC BTR + MDC §33-28 CU process' },
+      { value: 'city_of_miami', label: 'City of Miami', sub: 'Requires City of Miami Certificate of Use (CU) + BTR' },
+      { value: 'unincorporated_mdc', label: 'Unincorporated Miami-Dade County', sub: 'Requires MDC §33-28 Certificate of Use + MDC BTR' },
       { value: 'other_municipality', label: 'Other municipality (Miami Beach, Coral Gables, Hialeah, etc.)', sub: 'Different rules apply — Lunabase will advise separately' },
       { value: 'unknown', label: 'Not sure / Need to verify', sub: '' }
     ]
   },
   {
     id: 'fl_dor', label: 'Step 9 of 10',
-    question: 'Does the owner have an active Florida DOR registration?',
-    hint: 'This is the FL Sales & Use Tax / Transient Rental Tax certificate (DR-15 filer). Separate from DBPR.',
+    question: 'Does the owner already have an existing FL DOR certificate number?',
+    hint: 'Lunabase files a collective registration (Form DR-1C) with FL DOR on behalf of all properties under management — the owner does NOT need to create their own FL DOR account. However, if the owner already has an existing certificate number, it must be included in the DR-1C filing.',
     type: 'options',
     options: [
-      { value: 'yes_active', label: 'Yes — active FL DOR registration exists', sub: 'You can provide the certificate number on the next screen' },
-      { value: 'yes_inactive', label: 'Previously registered — may be inactive or lapsed' },
-      { value: 'no', label: 'No — not yet registered with FL DOR' },
-      { value: 'unsure', label: 'Not sure' }
+      { value: 'yes_active', label: 'Yes — owner has an existing FL DOR certificate number', sub: 'Provide the number below so Lunabase can include it in the DR-1C filing' },
+      { value: 'yes_inactive', label: 'Yes — but it may be inactive or lapsed', sub: 'Lunabase will verify status before filing' },
+      { value: 'no', label: 'No — owner has no prior FL DOR registration', sub: 'Lunabase will register via DR-1C collective filing on owner\'s behalf' },
+      { value: 'unsure', label: 'Not sure', sub: 'Lunabase will check and advise' }
     ]
   },
   {
@@ -442,7 +442,7 @@ function buildReport() {
   const isMTR = a.rental_type === 'mtr';
   const inCity   = a.jurisdiction === 'city_of_miami';
   const inMDC    = a.jurisdiction === 'unincorporated_mdc';
-  const badZone  = a.zoning === 'T1_T2_T3';
+  const badZone  = a.zoning === 'T3_T4R';
   const goodZone = ['T4_O','T5_T6','CI_other'].includes(a.zoning);
   const buildingOk = ['yes_explicit','yes_silent','sfh'].includes(a.building_permission);
   const buildingNo = a.building_permission === 'no';
@@ -455,25 +455,25 @@ function buildReport() {
     {
       id: 'DBPR',
       title: 'Florida DBPR — Vacation Rental License',
-      badge: isTransient ? 'required' : 'not-required',
-      detail: isTransient
-        ? 'Required for all transient (under 6-month) rentals in Florida. The owner must obtain a FL DBPR Vacation Rental license before the property can be listed or occupied by paying guests.'
-        : 'Not required — a minimum lease of 6+ months exempts this property from FL DBPR transient rental licensing requirements.',
-      action: isTransient ? 'Apply at myfloridalicense.com · Form DBPR HR 5007-23 · Fee: ~$300–$675 depending on unit count' : null
+      badge: isSTR ? 'required' : 'not-required',
+      detail: isSTR
+        ? 'Required under FL Statute §509.242 for any property rented more than 3 times per calendar year for stays under 30 days. The DBPR license must be obtained before the property is listed or occupied by paying guests. Lunabase can coordinate the application on behalf of the owner once the management agreement is executed.'
+        : 'Not required — medium-term rentals (30+ day minimum stays) not marketed for short-term use are classified as nontransient and are exempt from DBPR vacation rental licensing under FL §509.013.',
+      action: isSTR ? 'Apply at myfloridalicense.com · Vacation Rental Dwelling or Condo license · Fee: ~$170/yr (condo) or varies by unit count · Annual renewal October 1' : null
     },
     {
       id: 'CITY_CU',
-      title: 'City of Miami — Conditional Use (CU) Permit',
+      title: 'City of Miami — Certificate of Use (CU)',
       badge: !inCity ? 'na' : (isMTR ? 'not-required' : (badZone ? 'required' : (goodZone ? 'required' : 'conditional'))),
       detail: inCity
         ? (isMTR
-            ? 'MTRs (30+ day stays) in the City of Miami typically do not require a Conditional Use permit. Standard BTR and zoning compliance still apply.'
+            ? 'MTRs (30+ day stays) in the City of Miami do not require a Certificate of Use for rental purposes. Standard BTR and zoning compliance still apply.'
             : badZone
-              ? '⚠️ Property is zoned ' + a.zoning + ' — STRs are generally prohibited in this transect under Miami 21. A CU will likely be denied. Confirm with Miami Planning before proceeding.'
-              : 'City of Miami STRs in eligible transect zones (T4-O, T5, T6) require a Conditional Use approval from the Planning & Zoning Board prior to receiving a BTR. This is a public hearing process.'
+              ? '⚠️ Property is zoned T3 or T4-R — single-family homes and duplexes in these transect zones are not eligible for STR or lodging use per City of Miami guidance and Miami 21. Do not proceed without a confirmed zoning determination from Miami Planning.'
+              : 'City of Miami STRs require a Certificate of Use (CU) issued by the City of Miami. The owner must complete a STR Lodging Evaluation form, confirm zoning eligibility, and obtain the CU before receiving a BTR. Permitted zones include T4-O, T5, T6, and CI-HD.'
           )
         : 'Not applicable — property is not within City of Miami limits.',
-      action: inCity && isSTR && !badZone ? 'File CU application with City of Miami Planning Dept · miamigov.com · Planning Board public hearing required' : null
+      action: inCity && isSTR && !badZone ? 'Apply at miamigov.com/Services/Doing-Business/Get-a-Certificate-of-Use-CU · Complete STR Lodging Evaluation form · Submit FL DOR registration docs' : null
     },
     {
       id: 'CITY_BTR',
@@ -491,48 +491,48 @@ function buildReport() {
       detail: inMDC
         ? 'Unincorporated MDC rental properties require a Miami-Dade County BTR from the Tax Collector. Annual renewal required.'
         : 'Properties inside a municipality may also require a County-level BTR in addition to the municipal BTR. Confirm with the MDC Tax Collector.',
-      action: 'Apply at miamidadetax.com · Annual renewal required'
+      action: 'Apply at miamidade.gov/global/service.page · MDC Tax Collector · Annual renewal required'
     },
     {
       id: 'MDC_CU',
-      title: 'Miami-Dade County §33-28 — Conditional Use (CU)',
+      title: 'Miami-Dade County §33-28 — Certificate of Use (CU)',
       badge: !inMDC ? 'na' : (isSTR ? 'required' : 'conditional'),
       detail: inMDC
         ? (isSTR
-            ? 'Unincorporated MDC STRs in residential zoning districts are governed by Miami-Dade County Code §33-28 and require a Conditional Use approval before operating. A public hearing before the MDC Zoning Board is required.'
-            : 'MTRs (30+ day stays) in unincorporated MDC may be exempt from §33-28 CU requirements. Confirm with MDC Zoning that minimum stay terms are documented in the lease.'
+            ? 'Unincorporated MDC STRs are governed by Miami-Dade County Code §33-28 and require a Certificate of Use (CU) from the MDC Department of Regulatory and Economic Resources (RER) before operating. This is an administrative application process — not a Zoning Board public hearing. Operating without a CU carries civil penalties starting at $500 per offense.'
+            : 'MTRs (30+ day stays) in unincorporated MDC may be exempt from §33-28 CU requirements. Confirm with MDC RER that minimum stay terms are documented in the lease before assuming exemption.'
           )
-        : 'Not applicable — Miami-Dade County §33-28 applies only to unincorporated MDC areas.',
-      action: inMDC && isSTR ? 'File CU application with MDC Zoning Dept · miamidade.gov/planning · Zoning Board hearing required' : null
+        : 'Not applicable — MDC §33-28 applies only to unincorporated Miami-Dade County.',
+      action: inMDC && isSTR ? 'Apply online at miamidade.gov/Apps/RER/CUVacationRentals · MDC Dept of Regulatory & Economic Resources (RER) · (305) 416-1600' : null
     },
     {
       id: 'FL_DOR',
-      title: 'Florida DOR — Sales & Transient Rental Tax Registration',
+      title: 'Florida DOR — Sales & Transient Rental Tax Registration (DR-1C)',
       badge: isTransient ? (hasDOR ? 'conditional' : 'required') : 'not-required',
       detail: isTransient
         ? (hasDOR
-            ? `Active FL DOR registration confirmed${a.fl_dor_cert ? ' (Certificate: ' + a.fl_dor_cert + ')' : ''}. Verify that the registration covers this specific property address. Airbnb/Vrbo remit FL sales tax on OTA bookings; direct bookings require owner/PM remittance via DR-15.`
-            : 'Florida requires Sales Tax (6%) + County Discretionary Surtax registration for all transient rental income. OTAs like Airbnb remit on platform bookings, but an active registration is still required if any direct bookings occur.'
+            ? `Owner has an existing FL DOR registration${a.fl_dor_cert ? ' (Certificate: ' + a.fl_dor_cert + ')' : ''}. Lunabase will reference this certificate number on the DR-1C collective registration. Verify the registration is active and covers this property address. For OTA bookings (Airbnb/Vrbo), the platform remits FL sales tax directly; direct bookings require owner/PM remittance via DR-15.`
+            : 'The owner does not need to create a separate FL DOR account. Lunabase Management LLC files a collective registration (Form DR-1C) with the FL Department of Revenue on behalf of all properties under management. A Certificate of Registration (DR-11) is issued in the owner\'s name and mailed to Lunabase. The management agreement authorizes Lunabase to register and remit on the owner\'s behalf.'
           )
-        : 'Not required — leases of 6 months or more are exempt from FL transient rental tax. Note: FL documentary stamp tax may still apply to the lease itself.',
-      action: isTransient && !hasDOR ? 'Register at floridarevenue.com · DR-1 application · Obtain Certificate before first booking' : null
+        : 'Not required — leases of 6 months or more are exempt from FL transient rental tax under FL §212.03. Note: FL documentary stamp tax may still apply to the lease itself.',
+      action: isTransient && !hasDOR ? 'Lunabase will file Form DR-1C (Collective Registration) on owner\'s behalf · Written management agreement required · floridarevenue.com' : (isTransient && hasDOR ? 'Provide existing certificate number to Lunabase for inclusion in DR-1C filing' : null)
     },
     {
       id: 'MDC_TOURIST',
-      title: 'Miami-Dade County — Tourist Development Tax (13%)',
+      title: 'Miami-Dade County — Convention & Tourist Tax (6% county)',
       badge: isTransient ? (airbnbVrbo ? 'conditional' : 'required') : 'not-required',
       detail: isTransient
         ? (airbnbVrbo
-            ? 'Airbnb and Vrbo collect and remit MDC Tourist Development Tax (currently 13%) directly to Miami-Dade on all platform bookings. If any direct bookings occur outside the OTA, the owner/PM must register separately and remit for those stays.'
-            : 'Owner/PM must register with Miami-Dade County Tax Collector and remit 13% Tourist Development Tax on all transient rental income. Monthly filing and remittance required.'
+            ? 'Airbnb and Vrbo collect and remit MDC Convention & Tourist taxes directly to Miami-Dade County on all platform bookings. The county portion is 6% (3% Convention Development Tax + 2% Tourist Development Tax + 1% Sports Franchise Tax). Combined with FL state sales tax (6%), the total tax burden on guests is 12% for most City of Miami properties. If any direct bookings occur, owner/PM must register separately with MDC and remit the 6% county portion for those stays.'
+            : 'Owner/PM must register with Miami-Dade County Department of Regulatory and Economic Resources (RER) and remit 6% county Convention & Tourist Tax on all transient rental income (3% Convention Development + 2% Tourist Development + 1% Sports Franchise). This is separate from and in addition to FL state sales tax (6%), bringing the total guest tax burden to 12% for most City of Miami properties. Monthly remittance required.'
           )
-        : 'Not applicable — Tourist Development Tax applies only to transient stays under 6 months.',
-      action: directOrMix && isTransient ? 'Register at miamidadetax.com · Monthly remittance of 13% tourist tax on all non-OTA bookings' : null
+        : 'Not applicable — Convention & Tourist Tax applies only to transient stays of 6 months or less.',
+      action: directOrMix && isTransient ? 'Register at miamidade.county-taxes.com/tourist · Monthly remittance of 6% county tax on all non-OTA bookings · MDC RER Business Section: (305) 375-5550' : null
     }
   ];
 
   const warnings = [];
-  if (badZone && isSTR) warnings.push('⚠️ Zoning conflict: STRs are generally prohibited in the identified Miami 21 transect zone. Do not proceed with licensing without a confirmed zoning opinion from Miami Planning.');
+  if (badZone && isSTR) warnings.push('⚠️ Zoning conflict: STRs are prohibited in T3 and T4-R transect zones under Miami 21. Single-family homes and duplexes in these zones are not eligible for STR or lodging use. Do not proceed without a confirmed zoning determination from City of Miami Planning.');
   if (buildingNo) warnings.push('⚠️ Building or HOA restriction detected: Rentals may be contractually prohibited regardless of municipal zoning. Review CC&Rs and obtain board approval before proceeding.');
   if (!hasAgreement) warnings.push('⚠️ No executed management agreement on file. Lunabase cannot apply for licenses or act as authorized agent until the agreement is signed by both parties.');
   if (a.fl_dor === 'yes_inactive') warnings.push('⚠️ FL DOR registration may be inactive or lapsed. Reactivation and back-period filings may be required. Contact Lunabase before proceeding.');
